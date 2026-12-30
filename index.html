@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI PRO TRADE</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root {
+  --bg:#080e19;
+  --panel:#111c2d;
+  --line:#24344a;
+  --text:#edf4ff;
+  --muted:#91a3bc;
+  --green:#16d69a;
+  --red:#ff526b;
+  --blue:#3988ff;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:18px 5%;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid var(--line);
+ background:#0d1727;position:sticky;top:0;z-index:5;
+}
+.logo{font-size:21px;font-weight:bold;color:#43a2ff}
+.logo span{color:white}
+.status{font-size:12px;color:var(--green)}
+main{max-width:1200px;margin:auto;padding:20px}
+h2{font-size:17px;margin:0 0 15px}
+.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.panel{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:12px;padding:16px;margin-bottom:15px;
+}
+.price{font-size:25px;font-weight:bold;margin:8px 0}
+.green{color:var(--green)}
+.red{color:var(--red)}
+button,select,input{
+ background:#1a2a40;color:white;border:1px solid #344b68;
+ border-radius:7px;padding:11px;font-size:13px;
+}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--blue);border:0}
+button.buy{background:#087e5b;border:0}
+button.sell{background:#b52e48;border:0}
+button:focus,input:focus,select:focus{outline:2px solid var(--blue)}
+select{width:100%}
+.market-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.market-buttons button.active{background:var(--blue)}
+#chart{height:350px;width:100%}
+.signal{font-size:23px;font-weight:bold;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wallet{font-size:27px;font-weight:bold;color:var(--green)}
+input{width:100%;margin:8px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:11px 5px;border-bottom:1px solid var(--line);text-align:left}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+@media(max-width:650px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .market-buttons{grid-template-columns:repeat(3,1fr)}
+ #chart{height:280px}
+ main{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">AI <span>PRO TRADE</span></div>
+ <div class="status" id="connection">● Connecting...</div>
+</header>
+
+<main>
+ <div class="panel">
+  <div class="row">
+   <h2>Trading Dashboard</h2>
+   <span class="muted">DEMO LEARNING</span>
+  </div>
+  <p class="muted">Select your Volatility Index</p>
+  <div class="market-buttons">
+   <button onclick="changeMarket('R_10',this)">Vol 10</button>
+   <button onclick="changeMarket('R_25',this)">Vol 25</button>
+   <button onclick="changeMarket('R_50',this)">Vol 50</button>
+   <button onclick="changeMarket('R_75',this)">Vol 75</button>
+   <button class="active" onclick="changeMarket('R_100',this)">Vol 100</button>
+  </div>
+ </div>
+
+ <div class="grid">
+  <div class="panel">
+   <div class="muted">Market price</div>
+   <div class="price" id="price">--</div>
+   <div class="muted" id="marketName">Volatility 100</div>
+  </div>
+  <div class="panel">
+   <div class="muted">Market status</div>
+   <div class="price green" id="marketStatus">Loading</div>
+   <div class="muted">Live data connection</div>
+  </div>
+  <div class="panel">
+   <div class="muted">Virtual balance</div>
+   <div class="price" id="balance">$10,000.00</div>
+   <div class="muted">Demo wallet</div>
+  </div>
+  <div class="panel">
+   <div class="muted">Last analysis</div>
+   <div class="price" id="trend">WAIT</div>
+   <div class="muted">Educational indicator</div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="row">
+   <h2>Candlestick Chart</h2>
+   <span class="muted">1 minute</span>
+  </div>
+  <div id="chart"></div>
+  <p class="muted" id="chartStatus">Waiting for market data...</p>
+ </div>
+
+ <div class="panel">
+  <h2>AI Market Analysis</h2>
+  <div class="signal" id="analysisSignal">WAITING...</div>
+  <p id="analysisText" class="muted">
+   Waiting for enough market data to analyse.
+  </p>
+  <div class="row">
+   <span class="muted">Indicator: EMA 9 / EMA 21</span>
+   <span id="emaStatus" class="muted">Not ready</span>
+  </div>
+  <p class="muted">
+   This is a basic educational technical indicator, not a real AI
+   prediction or a guarantee of market direction.
+  </p>
+ </div>
+
+ <div class="panel">
+  <h2>Demo Trading Practice</h2>
+  <p class="muted">Virtual practice only. No real orders are placed.</p>
+  <label class="muted">Virtual practice amount ($)</label>
+  <input id="tradeAmount" type="number" min="1" max="1000"
+   value="10" step="1">
+  <div class="actions">
+   <button class="buy" onclick="practice('BUY')">BUY DEMO</button>
+   <button class="sell" onclick="practice('SELL')">SELL DEMO</button>
+  </div>
+  <p class="muted" id="tradeMessage">Ready for practice.</p>
+ </div>
+
+ <div class="panel">
+  <h2>Demo Wallet</h2>
+  <div class="wallet" id="walletBalance">$10,000.00</div>
+  <p class="muted">Virtual money for learning only</p>
+  <label class="muted">Amount ($)</label>
+  <input id="walletAmount" type="number" min="1"
+   max="100000" value="100">
+  <div class="actions">
+   <button class="primary" onclick="walletAction('deposit')">
+    Demo Deposit
+   </button>
+   <button onclick="walletAction('withdraw')">
+    Demo Withdraw
+   </button>
+  </div>
+  <p class="muted" id="walletMessage"></p>
+  <p class="muted">
+   These transactions only change the virtual balance in this browser.
+   They do not move real money.
+  </p>
+ </div>
+
+ <div class="panel">
+  <h2>Demo Transaction History</h2>
+  <table>
+   <thead><tr><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+   <tbody id="history">
+    <tr><td colspan="3">No transactions yet.</td></tr>
+   </tbody>
+  </table>
+ </div>
+</main>
+
+<footer>
+ AI PRO TRADE | Educational market dashboard<br>
+ Market data provided by Deriv. Trading involves risk.
+</footer>
+
+<script>
+// MARKET DATA CONNECTION
+const APP_ID = "1089";
+let ws;
+let currentSymbol = "R_100";
+let candles = [];
+let tickSubscription = null;
+let chart, candleSeries;
+
+const names = {
+ R_10:"Volatility 10",
+ R_25:"Volatility 25",
+ R_50:"Volatility 50",
+ R_75:"Volatility 75",
+ R_100:"Volatility 100"
+};
+
+function initChart(){
+ const element = document.getElementById("chart");
+ chart = LightweightCharts.createChart(element,{
+  layout:{
+   background:{color:"#111c2d"},
+   textColor:"#91a3bc"
+  },
+  grid:{
+   vertLines:{color:"#1e2c40"},
+   horzLines:{color:"#1e2c40"}
+  },
+  rightPriceScale:{borderColor:"#344b68"},
+  timeScale:{borderColor:"#344b68",timeVisible:true},
+  crosshair:{mode:1}
+ });
+ candleSeries = chart.addCandlestickSeries({
+  upColor:"#16d69a",
+  downColor:"#ff526b",
+  borderVisible:false,
+  wickUpColor:"#16d69a",
+  wickDownColor:"#ff526b"
+ });
+ new ResizeObserver(()=>{
+  chart.applyOptions({width:element.clientWidth});
+ }).observe(element);
+}
+
+function connect(){
+ if(ws) {
+  ws.onclose = null;
+  ws.close();
+ }
+ ws = new WebSocket(
+  "wss://ws.derivws.com/websockets/v3?app_id="+APP_ID
+ );
+
+ ws.onopen = ()=>{
+  document.getElementById("connection").textContent="● Connected";
+  document.getElementById("marketStatus").textContent="ONLINE";
+  document.getElementById("marketStatus").className="price green";
+  loadMarket();
+ };
+
+ ws.onmessage = event=>{
+  const data=JSON.parse(event.data);
+
+  if(data.error){
+   document.getElementById("chartStatus").textContent=
+    "API message: "+data.error.message;
+   return;
+  }
+
+  if(data.msg_type==="candles" && data.candles){
+   candles=data.candles.map(c=>({
+    time:Number(c.epoch),
+    open:Number(c.open),
+    high:Number(c.high),
+    low:Number(c.low),
+    close:Number(c.close)
+   }));
+   candleSeries.setData(candles);
+   document.getElementById("chartStatus").textContent=
+    "Historical candles loaded.";
+   analyse();
+  }
+
+  if(data.msg_type==="tick" && data.tick){
+   const t=data.tick;
+   document.getElementById("price").textContent=
+    Number(t.quote).toFixed(3);
+   updateCandle(Number(t.epoch),Number(t.quote));
+  }
+ };
+
+ ws.onclose=()=>{
+  document.getElementById("connection").textContent="● Disconnected";
+  document.getElementById("marketStatus").textContent="OFFLINE";
+  setTimeout(connect,4000);
+ };
+
+ ws.onerror=()=>{
+  document.getElementById("connection").textContent="● Connection error";
+ };
+}
+
+function loadMarket(){
+ if(!ws || ws.readyState!==1)return;
+
+ ws.send(JSON.stringify({
+  ticks_history:currentSymbol,
+  adjust_start_time:1,
+  count:100,
+  end:"latest",
+  granularity:60,
+  style:"candles"
+ }));
+
+ ws.send(JSON.stringify({
+  ticks:currentSymbol,
+  subscribe:1
+ }));
+}
+
+function changeMarket(symbol,button){
+ currentSymbol=symbol;
+ document.querySelectorAll(".market-buttons button")
+  .forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ document.getElementById("marketName").textContent=names[symbol];
+ document.getElementById("price").textContent="--";
+ document.getElementById("trend").textContent="WAIT";
+ candles=[];
+ candleSeries.setData([]);
+ if(ws && ws.readyState===1){
+  ws.send(JSON.stringify({forget_all:"ticks"}));
+  loadMarket();
+ }
+}
+
+function updateCandle(epoch,price){
+ const time=Math.floor(epoch/60)*60;
+ let last=candles[candles.length-1];
+
+ if(last && last.time===time){
+  last.high=Math.max(last.high,price);
+  last.low=Math.min(last.low,price);
+  last.close=price;
+  candleSeries.update(last);
+ }else{
+  const candle={
+   time:time,open:last?last.close:price,
+   high:price,low:price,close:price
+  };
+  candles.push(candle);
+  if(candles.length>300)candles.shift();
+  candleSeries.update(candle);
+ }
+ analyse();
+}
+
+// BASIC EDUCATIONAL EMA ANALYSIS
+function ema(values,period){
+ if(values.length<period)return null;
+ const k=2/(period+1);
+ let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function analyse(){
+ if(candles.length<22)return;
+
+ const closes=candles.map(c=>c.close);
+ const fast=ema(closes,9);
+ const slow=ema(closes,21);
+
+ let signal="WAIT";
+ let message="No clear EMA direction. Continue observing the market.";
+
+ if(fast>slow){
+  signal="UPWARD BIAS";
+  message="EMA 9 is above EMA 21. The recent price trend is upward.";
+ }else if(fast<slow){
+  signal="DOWNWARD BIAS";
+  message="EMA 9 is below EMA 21. The recent price trend is downward.";
+ }
+
+ document.getElementById("trend").textContent=signal;
+ document.getElementById("analysisSignal").textContent=signal;
+ document.getElementById("analysisText").textContent=message;
+ document.getElementById("emaStatus").textContent=
+  "EMA 9: "+fast.toFixed(3)+" | EMA 21: "+slow.toFixed(3);
+}
+
+// VIRTUAL WALLET
+let balance=Number(localStorage.getItem("ai_demo_balance"));
+if(!Number.isFinite(balance)||balance<0)balance=10000;
+
+let history=JSON.parse(localStorage.getItem("ai_demo_history")||"[]");
+
+function money(n){
+ return "$"+Number(n).toLocaleString("en-US",{
+  minimumFractionDigits:2,maximumFractionDigits:2
+ });
+}
+
+function updateWallet(){
+ document.getElementById("balance").textContent=money(balance);
+ document.getElementById("walletBalance").textContent=money(balance);
+ document.getElementById("history").innerHTML=
+ history.length?history.slice().reverse().map(x=>
+ `<tr><td>${x.type}</td><td>${money(x.amount)}</td>
+ <td class="green">${x.status}</td></tr>`
+ ).join(""):'<tr><td colspan="3">No transactions yet.</td></tr>';
+
+ localStorage.setItem("ai_demo_balance",balance);
+ localStorage.setItem("ai_demo_history",JSON.stringify(history));
+}
+
+function addHistory(type,amount){
+ history.push({type,amount,status:"DEMO COMPLETED"});
+ if(history.length>30)history.shift();
+ updateWallet();
+}
+
+function walletAction(type){
+ const amount=Number(document.getElementById("walletAmount").value);
+ const msg=document.getElementById("walletMessage");
+
+ if(!Number.isFinite(amount)||amount<=0||amount>100000){
+  msg.textContent="Enter a valid amount.";
+  return;
+ }
+
+ if(type==="deposit"){
+  balance+=amount;
+ }else{
+  if(amount>balance){
+   msg.textContent="Insufficient demo balance.";
+   return;
+  }
+  balance-=amount;
+ }
+
+ addHistory(type.toUpperCase(),amount);
+ msg.textContent="Virtual "+type+" completed successfully.";
+}
+
+// VIRTUAL BUY/SELL PRACTICE
+function practice(type){
+ const amount=Number(document.getElementById("tradeAmount").value);
+ const msg=document.getElementById("tradeMessage");
+
+ if(!Number.isFinite(amount)||amount<=0||amount>1000){
+  msg.textContent="Enter a valid practice amount (maximum $1,000).";
+  return;
+ }
+ if(amount>balance){
+  msg.textContent="Not enough virtual balance.";
+  return;
+ }
+
+ balance-=amount;
+ addHistory(type+" PRACTICE",amount);
+ msg.textContent=type+" practice recorded. No real trade was placed.";
+}
+
+initChart();
+updateWallet();
+connect();
+</script>
+</body>
+</html>
